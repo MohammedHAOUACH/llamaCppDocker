@@ -1,57 +1,51 @@
 # ============================================================
-# Configuration Llama.cpp Server - Ornith-1.0-35B MoE (Q6_K)
+# Configuration Llama.cpp Server - VRAM ONLY (zéro RAM)
 # ============================================================
 
-# Modèle cible (Q6_K téléchargé dans ./models)
-MODEL=/models/ornith-1.0-35b-Q6_K.gguf
-
-# Désactivation de la vision (Ornith est un modèle pur texte/code)
+MODEL=/models/ornith-1.0-35b-MTP-Q8_0.gguf
 MMPROJ=
-IMAGE_MIN_TOKENS=0
-IMAGE_MAX_TOKENS=0
 
-# --- CONTEXTE ET MULTI-GPU ---
-# 64k contexte - bon équilibre pour 48 Go VRAM (2x RTX 3090)
+# Force la haute définition pour ne pas perdre les écritures du plan 300 DPI
+IMAGE_MIN_TOKENS=1024
+IMAGE_MAX_TOKENS=2048
+
+# Contexte - réduit pour garder tout en VRAM
 CTX_SIZE=262144
 GPU_LAYERS=-1
+NGL=999
 THREADS=12
-
-# Batch size 2048 - réglé pour éviter les OOM avec les experts MoE
-BATCH_SIZE=2048
+BATCH_SIZE=8192
 PARALLEL=4
 FLASH_ATTENTION=1
 
-# Répartition Multi-GPU (2x RTX 3090 en tensor split égal)
+# Répartition Multi-GPU
 TENSOR_SPLIT=1,1
 
-# --- CONFIGURATION DU CACHE KV ---
-# Cache unifié + q8_0 pour économiser la VRAM
-KV_UNIFIED=1
-CACHE_TYPE_K=f16 #q8_0
-CACHE_TYPE_V=f16 #q8_0
-
-# --- RAISONNEMENT / CHAIN OF THOUGHT ---
-# Active le mode pensée pour les balises rix du modèle Ornith
+# Activation de la réflexion
 REASONING=on
-REASONING_FORMAT=deepseek
 REASONING_BUDGET=4096
 
-# --- DÉCODAGE SPÉCULATIF (Désactivé) ---
-# Ornith n'utilise pas de draft model par défaut
-SPEC_TYPE=none
-SPEC_DRAFT_N_MAX=0
-SPEC_DRAFT_N_MIN=0
-SPEC_DRAFT_P_MIN=0.0
+# Cache KV - Q8 au lieu de f16 pour économiser 50% de VRAM
+KV_UNIFIED=1
+CACHE_TYPE_K=f16
+CACHE_TYPE_V=f16
 
-# --- HYPERPARAMÈTRES OFFICIELS (Code / RL Agent) ---
+# Décodage Spéculatif MTP
+SPEC_TYPE=draft-mtp
+SPEC_DRAFT_N_MAX=6
+SPEC_DRAFT_N_MIN=2
+SPEC_DRAFT_P_MIN=0.20
+
+# Paramètres orientés Précision / Factuel
 LLAMA_TEMP=0.6
 TOP_K=20
 TOP_P=0.95
 REPEAT_PENALTY=1.00
-PRESENCE_PENALTY=0.0
+PRESENCE_PENALTY=1.5
 
-# --- INFRASTRUCTURE ---
 PORT=1234
 LLAMA_MODELS=./models
 LLAMA_CACHE=./cache
+
+# Checkpoints contexte
 CTX_CHECKPOINT_N=4

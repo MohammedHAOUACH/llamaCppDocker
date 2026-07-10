@@ -2,7 +2,7 @@
 # Configuration Llama.cpp Server - VRAM ONLY (zéro RAM)
 # ============================================================
 
-MODEL=/models/Qwen3.6-27B-UD-Q4_K_XL.gguf
+MODEL=/models/Qwen3.6-27B-UD-Q5_K_XL.gguf
 MMPROJ=/models/mmproj-BF16.gguf
 
 # Force la haute définition pour ne pas perdre les écritures du plan 300 DPI
