@@ -8,6 +8,7 @@ Serveur d'inférence locale pour LLM basé sur [llama.cpp](https://github.com/gg
 - **Support multi-GPU** — Répartition du modèle sur plusieurs GPUs NVIDIA via tensor splitting
 - **Flash Attention** — Calcul d'attention optimisé pour réduire la mémoire et accélérer l'inférence
 - **Décodage spéculatif MTP** — Multi-Token Prediction pour accélérer la génération
+- **Décodage spéculatif DFlash** — Draft block-diffusion (PR llama.cpp #22105) pour accélérer le débit de ~2x sans perte de qualité
 - **Cache KV quantifié** — Réduction de la mémoire avec quantification q4/q8 du cache
 - **Contexte étendu** — Support jusqu'à 256k tokens de contexte
 - **Configuration centralisée** — Toutes les variables de configuration dans un seul fichier `.env`
@@ -102,8 +103,10 @@ Toutes les options de configuration se trouvent dans `.env`.
 
 | Variable | Défaut | Description |
 |----------|--------|-------------|
-| `SPEC_TYPE` | `draft-mtp` | Type de décodage spéculatif |
+| `SPEC_TYPE` | `draft-mtp` | Type de décodage spéculatif (`none`, `draft-mtp`, `draft-dflash`, `draft-eagle3`, `ngram-*`) |
+| `SPEC_DRAFT_MODEL` | *(vide)* | Chemin du modèle draft (ex: `/models/Qwen3.5-27B-DFlash.Q8_0.gguf`) |
 | `SPEC_DRAFT_N_MAX` | `2` | Tokens prédits max par le draft model |
+| `SPEC_DRAFT_N_MIN` | `0` | Tokens prédits min |
 | `SPEC_DRAFT_P_MIN` | `0.0` | Seuil minimum de probabilité d'acceptation |
 
 ### Flash Attention
@@ -203,6 +206,46 @@ huggingface-cli download unsloth/Qwen3.6-27B-MTP-GGUF \
 ```
 
 Puis mettre à jour la variable `MODEL` dans `.env`.
+
+### DFlash (décodage spéculatif accéléré)
+
+[DFlash](https://github.com/z-lab/dflash) est une méthode de **décodage spéculatif block-diffusion** : le draft propose un **bloc** de tokens candidats en une seule passe (au lieu d'un token à la fois), le modèle cible vérifie le bloc et conserve le plus long préfixe correct. Le résultat est **strictement identique** à l'inférence sans draft, simplement plus rapide (~1.8–2.8x sur cibles denses d'après les tests Atomic Chat, ~2x mesuré sur ce projet avec 2× RTX 3090).
+
+Le draft `Qwen3.5-27B-DFlash` s'attache à n'importe quel GGUF du modèle cible `Qwen/Qwen3.5-27B` (unsloth, bartowski, Atomic…). Il est entraîné pour la génération **non-thinking** : on coupe donc le mode pensée pour maximiser le taux d'acceptation.
+
+**1. Télécharger la cible + le draft :**
+
+```bash
+# Cible (target) — ici la version unsloth UD-Q5_K_XL
+hf download unsloth/Qwen3.5-27B-GGUF Qwen3.5-27B-UD-Q5_K_XL.gguf --local-dir ./models
+
+# Draft DFlash (Q8_0 recommandé, ~2.3 Go)
+hf download AtomicChat/Qwen3.5-27B-DFlash-GGUF Qwen3.5-27B-DFlash.Q8_0.gguf --local-dir ./models
+```
+
+**2. Activer la configuration fournie :**
+
+Un fichier `.env dfalsh` est fourni prêt à l'emploi. Il suffit de l'utiliser comme `.env` :
+
+```bash
+cp ".env dfalsh" .env
+docker compose up -d --force-recreate
+```
+
+**Principales variables (`.env dfalsh`) :**
+
+```env
+MODEL=/models/Qwen3.5-27B-UD-Q5_K_XL.gguf
+SPEC_TYPE=draft-dflash
+SPEC_DRAFT_MODEL=/models/Qwen3.5-27B-DFlash.Q8_0.gguf
+SPEC_DRAFT_N_MAX=15
+SPEC_DRAFT_N_MIN=0
+SPEC_DRAFT_P_MIN=0.0
+REASONING=off          # DFlash est non-thinking
+```
+
+> [!NOTE]
+> Le draft DFlash est un fichier **séparé** du modèle cible (contrairement au MTP intégré). Il doit être présent dans `./models` et référencé via `SPEC_DRAFT_MODEL`.
 
 ## 🖥️ Exemples de configuration
 
