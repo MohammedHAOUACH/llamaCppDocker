@@ -1,0 +1,60 @@
+# ============================================================
+# Configuration Llama.cpp Server - Qwen3.8-27B + Vision (mmproj)
+# 2x RTX 3090 (48 Go VRAM) - 100% VRAM
+# ============================================================
+
+# Modèle : Q8_K_XL = meilleure qualité (30 Go). Alternative Q6_K_XL (25 Go)
+# si besoin de plus de marge VRAM.
+MODEL=/models/Qwen3.8-27B-UD-Q8_K_XL.gguf
+MMPROJ=/models/mmproj-F16.gguf
+
+# Vision - haute définition pour ne pas perdre les écritures des plans (300 DPI)
+IMAGE_MIN_TOKENS=1024
+IMAGE_MAX_TOKENS=2048
+
+# Contexte 128k (l'arch hybride attention+SSM a un cache KV réduit).
+# 256k + MTP ne tient pas en 48 Go (cache KV principal + draft).
+CTX_SIZE=131072
+GPU_LAYERS=-1
+THREADS=12
+BATCH_SIZE=2048
+PARALLEL=4
+FLASH_ATTENTION=1
+
+# Répartition Multi-GPU (2x RTX 3090 identiques)
+TENSOR_SPLIT=1,1
+
+# Activation de la réflexion (Qwen3 thinking)
+REASONING=on
+REASONING_FORMAT=deepseek
+REASONING_BUDGET=4096
+
+# Cache KV quantifié q8_0 : ~2x moins de VRAM que f16, qualité quasi identique.
+# Indispensable pour tenir 256k de contexte en VRAM (f16 ferait OOM).
+KV_UNIFIED=1
+CACHE_TYPE_K=q8_0
+CACHE_TYPE_V=q8_0
+
+# Décodage spéculatif MTP : le GGUF embarque les couches MTP
+# (qwen35.nextn_predict_layers=1) → accélère la génération.
+SPEC_TYPE=draft-mtp
+SPEC_DRAFT_N_MAX=2
+SPEC_DRAFT_N_MIN=0
+SPEC_DRAFT_P_MIN=0.0
+# Cache KV du draft MTP aussi en q8_0 (défaut f16 = 2x la VRAM)
+SPEC_DRAFT_CACHE_TYPE_K=q8_0
+SPEC_DRAFT_CACHE_TYPE_V=q8_0
+
+# Sampling - recommandations officielles Qwen (temp 0.6 / top-k 20 / top-p 0.95)
+LLAMA_TEMP=0.6
+TOP_K=20
+TOP_P=0.95
+REPEAT_PENALTY=1.00
+PRESENCE_PENALTY=1.5
+
+PORT=1234
+LLAMA_MODELS=./models
+LLAMA_CACHE=./cache
+
+# Checkpoints contexte (décharge KV sur RAM au-delà de la VRAM)
+CTX_CHECKPOINT_N=4

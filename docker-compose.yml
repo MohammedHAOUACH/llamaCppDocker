@@ -24,7 +24,7 @@ services:
       - LLAMA_ARG_CTX_SIZE=${CTX_SIZE}
       - LLAMA_ARG_N_GPU_LAYERS=${GPU_LAYERS}
       - LLAMA_ARG_THREADS=${THREADS}
-      - LLAMA_ARG_BATCH_SIZE=${BATCH_SIZE}
+      - LLAMA_ARG_BATCH=${BATCH_SIZE}
       - LLAMA_ARG_N_PARALLEL=${PARALLEL}
 
       # CUDA
@@ -36,19 +36,20 @@ services:
       - LLAMA_ARG_CACHE_TYPE_V=${CACHE_TYPE_V}
       - LLAMA_ARG_KV_UNIFIED=${KV_UNIFIED}
 
-      # Sampling
-      - LLAMA_ARG_TEMP=${LLAMA_TEMP}
-      - LLAMA_ARG_TOP_K=${TOP_K}
-      - LLAMA_ARG_TOP_P=${TOP_P}
-      - LLAMA_ARG_REPEAT_PENALTY=${REPEAT_PENALTY}
-      - LLAMA_ARG_PRESENCE_PENALTY=${PRESENCE_PENALTY}
+      # Décodage spéculatif MTP
+      - LLAMA_ARG_SPEC_TYPE=${SPEC_TYPE}
+      - LLAMA_ARG_SPEC_DRAFT_N_MAX=${SPEC_DRAFT_N_MAX}
+      - LLAMA_ARG_SPEC_DRAFT_N_MIN=${SPEC_DRAFT_N_MIN}
+      - LLAMA_ARG_SPEC_DRAFT_P_MIN=${SPEC_DRAFT_P_MIN}
+      - LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_K=${SPEC_DRAFT_CACHE_TYPE_K}
+      - LLAMA_ARG_SPEC_DRAFT_CACHE_TYPE_V=${SPEC_DRAFT_CACHE_TYPE_V}
 
       # Vision
       - LLAMA_ARG_IMAGE_MIN_TOKENS=${IMAGE_MIN_TOKENS}
       - LLAMA_ARG_IMAGE_MAX_TOKENS=${IMAGE_MAX_TOKENS}
 
       # Context checkpoint
-      - LLAMA_ARG_CTX_CHECKPOINT_N=${CTX_CHECKPOINT_N}
+      - LLAMA_ARG_CTX_CHECKPOINTS=${CTX_CHECKPOINT_N}
 
       # Reasoning / Thinking
       - LLAMA_ARG_REASONING=${REASONING}
@@ -56,8 +57,20 @@ services:
       - LLAMA_ARG_THINK_BUDGET=${REASONING_BUDGET}
       - LLAMA_ARG_REASONING_PRESERVE=1
 
-      # Optimisations
-      - LLAMA_ARG_NO_WARMUP
+    # Sampling (aucune variable d'environnement supportée → flags CLI)
+    command:
+      - --temp
+      - ${LLAMA_TEMP:-0.6}
+      - --top-k
+      - ${TOP_K:-20}
+      - --top-p
+      - ${TOP_P:-0.95}
+      - --repeat-penalty
+      - ${REPEAT_PENALTY:-1.0}
+      - --presence-penalty
+      - ${PRESENCE_PENALTY:-1.5}
+      - --min-p
+      - "0"
 
     volumes:
       - ${LLAMA_MODELS}:/models
