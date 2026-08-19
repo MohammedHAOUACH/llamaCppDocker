@@ -41,8 +41,8 @@ REASONING_BUDGET=0
 
 # Cache KV - q8_0 pour économiser la VRAM (laisse de la place au draft)
 KV_UNIFIED=1
-CACHE_TYPE_K=q8_0
-CACHE_TYPE_V=q8_0
+CACHE_TYPE_K=f16 #q8_0
+CACHE_TYPE_V=f16 #q8_0
 
 # Paramètres génération
 LLAMA_TEMP=0.6
